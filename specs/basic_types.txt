@@ -1,0 +1,272 @@
+PSION BASIC DATA TYPES (from Psiconv)
+======================================
+Last updated: 2025-11-01
+Source: psiconv-main/formats/xhtml/Basic_Elements.html
+======================================
+
+FUNDAMENTAL STORAGE ELEMENTS
+-----------------------------
+
+All Psion files use little-endian byte order.
+
+B  = Byte  = 1 byte (8 bits)
+W  = Word  = 2 bytes
+L  = Long  = 4 bytes
+
+Example encoding:
+  Hex sequence: 4E 00 00 10
+  As Long: 0x1000004E (16777294 decimal)
+  
+Negative numbers use two's complement:
+  Hex: F7 = -9 decimal
+
+
+BIT NUMBERING
+-------------
+
+Bits within bytes numbered 0 (LSB) to 7 (MSB):
+  Bit 0 = value 0x01
+  Bit 7 = value 0x80
+
+
+LISTS
+-----
+
+Lists consist of:
+  1. Length indicator
+  2. Data of specified length
+
+Naming: XListY
+  - First letter (X) = how length is encoded
+  - Last letter (Y) = what unit length counts in
+
+Matrix of list types:
+
+              Bytes(B)  Words(W)  Longs(L)  Elements(E)
+  Byte   (B)  BListB    BListW    BListL    BListE
+  Word   (W)  WListB    WListW    WListL    WListE  
+  Long   (L)  LListB    LListW    LListL    LListE
+  Special(S)  SListB    SListW    SListL    SListE
+  Extra  (X)  XListB    XListW    XListL    XListE
+
+Examples:
+  - BListB: 1-byte length, counted in bytes
+  - LListE: 4-byte length, counted in elements
+  - SListB: special-encoded length, counted in bytes
+
+
+SPECIAL ENCODING (S)
+--------------------
+
+Variable-length encoding to save space:
+
+Length Range        Indicator Size   Value Formula        Recognition
+00000000-0000003F   1 byte          4*length + 2         (byte & 0x03) == 0x02
+00000080-00001FFF   2 bytes         8*length + 5         (byte & 0x07) == 0x05
+
+Example:
+  Length 10 (0x0A):
+    Stored as: 1 byte with value 4*10+2 = 42 = 0x2A
+    
+  Length 100 (0x64):  
+    Stored as: 2 bytes with value 8*100+5 = 805 = 0x0325
+    Little-endian: 25 03
+
+
+EXTRA ENCODING (X)
+------------------
+
+Alternative variable-length encoding:
+
+Length Range          Indicator Size   Value Formula        Recognition
+00000000-0000007F     1 byte          2*length             (byte & 0x01) == 0x00
+00000080-00003FFF     2 bytes         4*length + 1         (byte & 0x03) == 0x01
+00004000-1FFFFFFF     4 bytes         8*length + 3         (byte & 0x07) == 0x03
+
+Example:
+  Length 50 (0x32):
+    Stored as: 1 byte with value 2*50 = 100 = 0x64
+    
+  Length 200 (0xC8):
+    Stored as: 2 bytes with value 4*200+1 = 801 = 0x0321
+    Little-endian: 21 03
+
+
+STRINGS
+-------
+
+Strings are encoded as SListB:
+  - Special-encoded length (see above)
+  - Followed by that many ASCII bytes
+  - Uses Psion ASCII codes (may differ from standard ASCII)
+
+Example:
+  String "Hello" (5 chars):
+    Length encoding: 4*5+2 = 22 = 0x16
+    Full encoding: 16 48 65 6C 6C 6F
+
+
+OFFSETS
+-------
+
+File offsets are always stored as Longs (4 bytes).
+Offset is number of bytes from start of file (0-indexed).
+
+Example:
+  Offset 0x00001234:
+    Stored as: 34 12 00 00 (little-endian)
+
+
+LENGTHS
+-------
+
+Physical lengths use "twips" as unit.
+Twip = 1/1440 inch = 1/567 cm (approximately)
+
+Stored as Longs (4 bytes).
+
+Example:
+  1 inch = 1440 twips = 0x05A0
+    Stored as: A0 05 00 00
+    
+  1 cm = 567 twips = 0x0237  
+    Stored as: 37 02 00 00
+
+
+FONT SIZES
+----------
+
+Font sizes in 1/20 point (same as 1/1440 inch = twip).
+
+Example:
+  12 point font:
+    12 * 20 = 240 = 0x00F0
+    Stored as: F0 00 00 00
+
+
+COLORS
+------
+
+RGB encoding in 3 bytes:
+  Byte 1: Red   (0x00=black, 0xFF=white)
+  Byte 2: Green (0x00=black, 0xFF=white)
+  Byte 3: Blue  (0x00=black, 0xFF=white)
+
+Psion 5 only has greyscale display, so all three bytes equal:
+  00 00 00 = Black
+  55 55 55 = Dark grey
+  AA AA AA = Light grey  
+  FF FF FF = White
+
+
+SIGNED INTEGERS
+---------------
+
+Stored as Longs (4 bytes).
+Sign bit is MSB (bit 31).
+
+  Bit 31 = 0: positive
+  Bit 31 = 1: negative
+
+Examples:
+  +1: 01 00 00 00
+  -1: 01 00 00 80
+
+
+FLOATING POINT NUMBERS
+----------------------
+
+8 bytes, IEEE 754 double precision format:
+
+Byte layout (little-endian):
+  Bytes 0-6: Lower 52 bits of mantissa
+  Byte  7:   Upper 4 bits of mantissa + 4 bits of exponent
+  Bytes 8-9: Upper 7 bits of exponent + sign bit
+
+Structure:
+  Bits  0-51:  Mantissa (52 bits)
+  Bits 52-62:  Biased exponent (11 bits), bias = 1023
+  Bit  63:     Sign (0=positive, 1=negative)
+
+Formula:
+  value = (sign ? -1 : 1) * 
+          (1 + mantissa/2^52) * 
+          2^(exponent - 1023)
+
+Examples (all little-endian):
+  1.0:   00 00 00 00 00 00 F0 3F
+  2.0:   00 00 00 00 00 00 00 40
+  3.0:   00 00 00 00 00 00 08 40
+  3.5:   00 00 00 00 00 00 0C 40
+ -3.5:   00 00 00 00 00 00 0C C0
+  0.5:   00 00 00 00 00 00 E0 3F
+  0.0:   00 00 00 00 00 00 00 00
+
+
+SHEET DATES
+-----------
+
+Dates in spreadsheets use special format:
+
+Encoded as Signed Integer or Float:
+  - Integer part = days since Dec 31, 1899 (day 0)
+  - Fractional part = time as fraction of 24 hours
+
+Examples:
+  Jan 1, 1900 00:00 = 1.0
+  Jan 1, 1900 12:00 = 1.5 (noon)
+  Jan 1, 1900 18:00 = 1.75 (6 PM)
+  Dec 31, 1899 = 0.0 (epoch)
+
+Dates can be manipulated as normal numbers in formulas.
+
+
+CSTR vs QSTR (from Psionics)
+-----------------------------
+
+CSTR (C-style string):
+  - Null-terminated (ends with 0x00)
+  - No length prefix
+  - Used in some older formats
+
+QSTR (OPL-style string):
+  - Length byte first (0-255)
+  - Followed by that many bytes
+  - May contain null bytes
+  - Used in Series 3 formats
+
+TEXT:
+  - Fixed-length buffer
+  - May contain null bytes
+  - Length determined externally
+
+
+DAY NUMBER (from Psionics)
+--------------------------
+
+Days since Jan 1, 1900 (different from Sheet dates!):
+  - Day 0 = Jan 1, 1900
+  - Used in Agenda files
+  - Stored as Word (2 bytes)
+
+
+TIME FORMATS
+------------
+
+Minutes past midnight:
+  - 0 = 00:00 (midnight)
+  - 720 = 12:00 (noon)
+  - 1439 = 23:59
+  - Stored as Word (2 bytes)
+
+Seconds past midnight (interval):
+  - 0 = 00:00:00
+  - 43200 = 12:00:00
+  - 86399 = 23:59:59
+  - Stored as Long (4 bytes)
+
+Absolute time (abstime):
+  - Seconds since midnight Jan 1, 1970 GMT
+  - Unix timestamp format
+  - Stored as Long (4 bytes)
+

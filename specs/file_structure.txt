@@ -1,0 +1,316 @@
+PSION FILE STRUCTURE (from Psiconv)
+===================================
+Last updated: 2025-11-01
+Source: psiconv-main/formats/xhtml/
+===================================
+
+OVERVIEW
+--------
+
+All Psion 5 files start with a 16-byte header containing:
+  - 3 identification codes (UIDs)
+  - 1 checksum
+
+Two main file architectures exist based on UID1 value.
+
+
+HEADER SECTION (16 bytes)
+--------------------------
+
+Always at offset 0x00:
+
+Offset  Size  Description
+------  ----  -----------
+0x00    L     UID1: File layout type
+0x04    L     UID2: File kind
+0x08    L     UID3: Application ID  
+0x0C    L     UID4: Checksum of UID1+UID2+UID3
+
+
+UID1 VALUES
+-----------
+
+Determines file structure:
+
+0x10000037  Section-based files (Word, Sheet, Record, TextEd, Sketch, MBM)
+0x10000040  Clip Art files
+0x10000046  World Data files
+0x10000050  List-based files (Agenda, Data)
+            NOTE: Psiconv admits this structure is poorly documented
+
+
+UID2 VALUES
+-----------
+
+File kind/category:
+
+0x1000006D  Data file (used with UID1=0x10000037)
+0x10000042  MBM (Multi-Bitmap) file
+0x10000EBE  Contacts store file
+
+
+UID3 VALUES (Application IDs)
+------------------------------
+
+0x1000007D  Paint.app (Sketch files)
+0x1000007E  RECORD.APP  
+0x1000007F  Word.app
+0x10000084  Agenda.app
+0x10000085  TextEd.app
+0x10000086  Data.app
+0x10000087  Comms.app
+0x10000088  Sheet.app
+0x10000CEA  Jotter.app
+
+
+UID4 CHECKSUM ALGORITHM
+-----------------------
+
+UID4 is computed by XOR-ing values from lookup tables based on
+which bits are set in UID1, UID2, and UID3.
+
+Can also be computed using OPL function CheckUID$().
+
+Each bit position in each UID has a corresponding 32-bit value.
+XOR all values for all set bits together.
+
+(See Header_Section.html for complete lookup tables)
+
+
+FILE TYPE 1: 0x10000037 FILES
+==============================
+
+Used by: Word, Sheet, Record, TextEd, Sketch
+
+Structure:
+  0x00   Header Section (16 bytes)
+  0x10   Section Table Offset Section (4 bytes)
+  0x14   ... rest of file ...
+  ????   Section Table Section
+  ????   Various data sections
+
+SECTION TABLE OFFSET SECTION (4 bytes at 0x10):
+  Offset  Size  Description
+  ------  ----  -----------
+  0x10    L     Offset of Section Table Section
+
+SECTION TABLE SECTION:
+  Offset  Size  Description
+  ------  ----  -----------
+  0x00    L     Number of entries (N)
+  0x04    L     Section ID #1
+  0x08    L     Offset of Section #1
+  0x0C    L     Section ID #2
+  0x10    L     Offset of Section #2
+  ...     ...   (repeat for N sections)
+
+Each section can be located via its offset.
+Sections can appear in any order in the file.
+
+
+COMMON SECTION IDS
+------------------
+
+0x100000CD  Password Section (optional)
+0x10000089  Application ID Section
+0x10000105  Page Layout Section  
+0x10000106  Text Section
+
+Word-specific:
+0x10000243  Word Status Section
+0x10000104  Word Styles Section
+0x10000143  Text Layout Section
+
+Sheet-specific:
+0x1000011F  Sheet Status Section
+0x1000011D  Sheet Workbook Section
+0x10000121  Sheet Graph List Section
+
+TextEd-specific:
+0x10000085  TextEd Section marker
+0x10000064  Text Section marker (in TextEd)
+0x10000066  Text Layout Section marker (in TextEd)
+
+Record-specific:
+0x10000052  Record Section
+
+Sketch-specific:
+0x1000007D  Sketch Section
+
+
+FILE TYPE 2: 0x10000050 FILES
+==============================
+
+Used by: Agenda, Data
+
+NOTE: Psiconv documentation states:
+  "NOTE: BELOW DATA IS INCOMPETE AND PARTIALLY INCORRECT! SORRY..."
+
+Use the Psionics specifications (agn.txt, dbf.txt) instead!
+
+General structure:
+  0x00   Header Section (16 bytes)
+  0x10   L    Unknown
+  0x14   L    Unknown (always 0x00000000?)
+  0x18   LListB   File data
+  ????   LListE   Section start table
+
+Can be viewed as:
+  - A LListB containing bulk data
+  - Followed by a section start table (LListE)
+
+OR as:
+  - A series of sections starting at 0x1E
+  - Each section starts with a Word encoding its length
+  - Section start table is just another section
+
+
+WORD FILE EXAMPLE
+=================
+
+Typical Word file structure:
+
+Offset  Content
+------  -------
+0x0000  Header: 37 00 00 10 6D 00 00 10 7F 00 00 10 FE 9F 08 55
+0x0010  Section table offset: XX XX XX XX
+
+At offset from 0x10:
+  Section Table:
+    Number of sections: 07 00 00 00
+    
+    Section 0x10000243 at offset XXXX  (Word Status)
+    Section 0x10000104 at offset YYYY  (Word Styles)
+    Section 0x10000105 at offset ZZZZ  (Page Layout)
+    Section 0x10000106 at offset AAAA  (Text)
+    Section 0x10000143 at offset BBBB  (Text Layout)
+    Section 0x10000089 at offset CCCC  (Application ID)
+
+Each section contains its specific data.
+
+
+SHEET FILE EXAMPLE
+==================
+
+Typical Sheet file structure:
+
+Offset  Content
+------  -------
+0x0000  Header: 37 00 00 10 6D 00 00 10 88 00 00 10 A8 15 08 55
+0x0010  Section table offset: XX XX XX XX
+
+At offset from 0x10:
+  Section Table:
+    Number of sections: 05 00 00 00
+    
+    Section 0x1000011F at offset XXXX  (Sheet Status)
+    Section 0x10000105 at offset YYYY  (Page Layout)
+    Section 0x1000011D at offset ZZZZ  (Sheet Workbook)
+    Section 0x10000121 at offset AAAA  (Sheet Graph List)
+    Section 0x10000089 at offset BBBB  (Application ID)
+
+
+RECORD FILE EXAMPLE
+===================
+
+Record files (audio):
+
+Offset  Content
+------  -------
+0x0000  Header: 37 00 00 10 6D 00 00 10 7E 00 00 10 CF AC 08 55
+0x0010  Section table offset: XX XX XX XX
+
+At offset from 0x10:
+  Section Table:
+    Number of sections: 02 00 00 00
+    
+    Section 0x10000052 at offset XXXX  (Record Section)
+    Section 0x10000089 at offset YYYY  (Application ID)
+
+
+SECTION STRUCTURE
+=================
+
+Each section is self-describing. No standard structure, but commonly:
+
+  - Length information
+  - Version/identifier markers
+  - Data fields specific to section type
+
+See individual section documentation for details:
+  - Word_File.html, Word_Status_Section.html, etc.
+  - Sheet_File.html, Sheet_Status_Section.html, etc.
+
+
+PASSWORD/ENCRYPTION
+===================
+
+Files can be password-protected:
+  - Password Section (0x100000CD) present if encrypted
+  - Only certain sections are encrypted (usually text/data)
+  - Encryption uses 9-byte key generated from password
+  - Different encryption methods for Word vs Sheet files
+
+Word encryption:
+  - Type 8 record (text) is encrypted
+  - Uses GenMaskEncrypt system call
+
+Sheet encryption:
+  - Individual records encrypted in order
+  - Type 22 record indicates encryption present
+
+
+EMBEDDED OBJECTS
+================
+
+Files can contain embedded objects:
+  - Embedded Object Section marker: 0x10000051
+  - Object Icon Section: 0x0000012A
+  - Section Table Offset Section: 0x00000144
+  - Object Display Section: 0x00000146
+
+Embedded objects are essentially complete files embedded within the
+parent file's structure.
+
+
+IDENTIFYING FILE TYPES
+=======================
+
+Quick identification from header:
+
+Read bytes 0x00-0x0F (16 bytes)
+
+Check UID1 (bytes 0x00-0x03):
+  0x10000037 -> Section-based file
+  0x10000050 -> List-based file (Agenda/Data)
+
+Check UID3 (bytes 0x08-0x0B):
+  0x1000007F -> Word
+  0x10000088 -> Sheet
+  0x10000084 -> Agenda
+  0x1000007E -> Record
+  0x10000085 -> TextEd
+  0x1000007D -> Sketch
+
+Verify UID4 checksum (bytes 0x0C-0x0F) if needed for validation.
+
+
+PRACTICAL PARSING TIPS
+=======================
+
+1. Always read header first (16 bytes)
+2. Verify UID1 to determine architecture
+3. Check UID3 to determine application type
+4. For 0x10000037 files:
+   - Read section table offset at 0x10
+   - Jump to section table
+   - Read all section IDs and offsets
+   - Parse sections in any order
+5. For 0x10000050 files:
+   - Use Psionics specifications (more reliable)
+   - Structure is less standardized
+
+6. Handle errors gracefully - real-world files may deviate from spec
+7. Some fields may be unused/reserved - ignore them
+8. Little-endian byte order for all multi-byte values
+
