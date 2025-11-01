@@ -2,6 +2,8 @@
 
 A command-line tool to convert Psion 3a files to readable text formats.
 
+**GitHub Repository:** [https://github.com/4bakker/psion_converter](https://github.com/4bakker/psion_converter)
+
 ## Features
 
 - Extracts plain text from Psion 3a Word documents
@@ -182,11 +184,11 @@ To add support for additional sections or file types:
 This project is built upon the excellent work of:
 
 - **[The Psionics Files](https://www.davros.org/psion/psionics/intro.html)** by Clive D.W. Feather - The foundational specification for Psion file formats
-  - [WORD.FMT](https://www.davros.org/psion/psionics/word.html) - Word file format specification
-  - [AGENDA.FMT](https://www.davros.org/psion/psionics/agenda.html) - Agenda file format specification
-  - [SPR.FMT](https://www.davros.org/psion/psionics/spr.html) - Spreadsheet file format specification
-- [psiconv](http://www.frodo.looijaard.name/project/psiconv) - C library for Psion file formats
-- [Psion file format documentation](http://www.frodo.looijaard.name/project/psiconv/formats/)
+  - [WORD.FMT](https://www.davros.org/psion/psionics/word.fmt) - Word file format specification
+  - [AGENDA.FMT](https://www.davros.org/psion/psionics/agenda.fmt) - Agenda file format specification
+  - [SPR.FMT](https://www.davros.org/psion/psionics/spr.fmt) - Spreadsheet file format specification
+- [psiconv](http://www.frodo.looijaard.name/project/psiconv/) - C library for Psion file formats
+- [Psion file format documentation](http://www.frodo.looijaard.name/project/psiconv/formats/) - Additional format documentation
 
 ### Acknowledgments
 
@@ -194,7 +196,7 @@ Special thanks to Clive D.W. Feather for creating and maintaining the Psionics F
 
 ## License
 
-This project is provided as-is for educational and personal use.
+This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
 
 ## Author
 
