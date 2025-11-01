@@ -9,7 +9,8 @@ defmodule PsionConverter.MixProject do
       license: "MIT",
       start_permanent: Mix.env() == :prod,
       deps: deps(),
-      escript: escript()
+      escript: escript(),
+      source_url: "https://github.com/4bakker/psion_converter"
     ]
   end
 
